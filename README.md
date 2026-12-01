@@ -1,5 +1,12 @@
 # DDA codes: running simulations locally, in the background and on the cluster
+## The code is free for use with MIT license. 
+If used for a scientific contribution, please cite: <br>
+Kelavuori, J. et. al (2027), Finite-size effects in rectangular plasmonic arrays by
+eigenmode decomposition [Unpublished manuscript]<br>
+or<br>
+ Mikko J. Huttunen, Ksenia Dolgaleva, Päivi Törmä, and Robert W. Boyd, "Ultra-strong polarization dependence of surface lattice resonances with out-of-plane plasmon oscillations," Opt. Express 24, 28279-28289 (2016) 
 
+## Overview of code
 `DDA_Master.m` runs a DDA simulation from the inputs in `Make_predefined_Inputs`
 (inside `DDA_Master.m`). Every run is saved to a result file named after its
 inputs, and running `DDA_Master` again with the same inputs plots that file
