@@ -271,7 +271,7 @@ function complex_freqs_plots_from_file(filename, plotting)
                         scatter(real(max_freqs(ii)),imag(max_freqs(ii)),'white','filled');
                       else
                             
-                            if fftx+ffty < 30
+                            if true                  % every QNM gets its dot and label
                                 if isfield(C,"degeneracy")
                                     
                                         %colors = [
@@ -408,9 +408,7 @@ function complex_freqs_plots_from_file(filename, plotting)
                                 %scatter(real(max_freqs(ii)),imag(max_freqs(ii)),5,RGB,'filled');%max(80-fftx*30,5)
             
                                 %scatter(real(max_freqs(ii)),imag(max_freqs(ii)),5,'red','filled');
-                                if fftx+ffty < 100
-                                    text(real(max_freqs(ii)),imag(max_freqs(ii)),sprintf("(%d,%d)",round(abs(fftx),0),round(abs(ffty),0)))
-                                end
+                                text(real(max_freqs(ii)),imag(max_freqs(ii)),sprintf("(%d,%d)",round(abs(fftx),0),round(abs(ffty),0)))
                          end
                    end
                    mark_uncertain(ntext0);
@@ -449,6 +447,10 @@ function complex_freqs_plots_from_file(filename, plotting)
         else
             mode = reshape(mode, Input.arrayN(1),Input.arrayN(2)).';
             fftval = label_1D(mode, modenmb, 1);
+        end
+        if ~show_profile(fftval)               % above o.max_fft_order: no profile tile
+            plotnmb = plotnmb - 1;
+            return
         end
         
         
@@ -494,7 +496,7 @@ function complex_freqs_plots_from_file(filename, plotting)
         end
         [fftx, ffty] = label_xy(mode, modenmb, 1);
         %% plotting
-        if fftx < maxfftyplt && ffty < maxfftyplt
+        if show_profile([fftx ffty])
             nexttile
            % figure('Position',[200,200,450,300])
         
@@ -573,7 +575,37 @@ function complex_freqs_plots_from_file(filename, plotting)
         mode = permute(reshape(max_modes(:,modenmb), 2,nmbmodesx,nmbmodesy),[1,3,2]);
         %charge = calculate_winding_number(mode);
         xpol = squeeze(mode(1,:,:));ypol = squeeze(mode(2,:,:));
-        if separate_pols
+        % dominant polarization and label first: the label decides whether the
+        % profile tiles are drawn (o.max_fft_order); the map always gets it
+        xpolarisity = rssq(reshape(xpol,1,[]))/rssq(reshape(ypol,1,[]));  
+        sums = sum(abs(mode(1:2,:,:)),[2,3]);
+        
+        polthresh = 2;
+        divided = sums(1)./sums(2);
+        if divided > polthresh
+            dim = 1;
+        elseif divided<1/polthresh
+            dim =2 ;
+        else 
+            dim = 3;
+        end
+
+
+        if dim == 1
+            polstr = "X-pol,";
+            [fftx, ffty] = label_xy(xpol, modenmb, 1);
+        elseif dim == 2
+            polstr = "Y-pol,";
+            [fftx, ffty] = label_xy(ypol, modenmb, 2);
+        else
+            [fftx, ffty] = label_xy(ypol, modenmb, 2);
+            polstr = sprintf("Y(%d,%d),X",floor(fftx),floor(ffty));
+            [fftx, ffty] = label_xy(xpol, modenmb, 1);
+            %fftx= NaN;ffty= NaN;
+        end
+
+        show = show_profile([fftx ffty]);
+        if separate_pols && show
              %[fftx, ffty] = get_fft_nmbrs(mode);
                 nexttile
                 surf(abs(xpol), angle(xpol), 'EdgeColor','none');
@@ -591,9 +623,8 @@ function complex_freqs_plots_from_file(filename, plotting)
                 clim([-pi,pi])
                 
                 title(freq_label(max_freqs(modenmb)))
-                fftx = NaN; ffty = NaN;
         end
-        if quiverplot
+        if quiverplot && show
             
             nexttile
             %figure
@@ -654,33 +685,6 @@ function complex_freqs_plots_from_file(filename, plotting)
             %set(q.Tail, ...
             %    'ColorBinding', 'interpolated', ...
             %    'ColorData', reshape(cmap(1:2,:,:), [], 4).');
-            xpolarisity = rssq(reshape(xpol,1,[]))/rssq(reshape(ypol,1,[]));  
-            sums = sum(abs(mode(1:2,:,:)),[2,3]);
-            
-            polthresh = 2;
-            divided = sums(1)./sums(2);
-            if divided > polthresh
-                dim = 1;
-            elseif divided<1/polthresh
-                dim =2 ;
-            else 
-                dim = 3;
-            end
-
-
-            if dim == 1
-                polstr = "X-pol,";
-                [fftx, ffty] = label_xy(xpol, modenmb, 1);
-            elseif dim == 2
-                polstr = "Y-pol,";
-                [fftx, ffty] = label_xy(ypol, modenmb, 2);
-            else
-                [fftx, ffty] = label_xy(ypol, modenmb, 2);
-                polstr = sprintf("Y(%d,%d),X",floor(fftx),floor(ffty));
-                [fftx, ffty] = label_xy(xpol, modenmb, 1);
-                %fftx= NaN;ffty= NaN;
-            end
-
             title(sprintf("%s (%d,%d)%s\n %s",polstr,floor(fftx),floor(ffty), conf_str(), freq_label(max_freqs(modenmb))))
            %[fftx, ffty] = label_xy(xpol, modenmb, 1);
            box on 
@@ -751,12 +755,8 @@ function complex_freqs_plots_from_file(filename, plotting)
 
         cs = [xc yc zc];
         if dim == 4, last_conf = xc; else, last_conf = cs(dim); end
-        if max(fftx,ffty) < 40
-            boolplot = 1;
-        else
-            boolplot = 0;
-        end
-        if separate_pols
+        boolplot = show_profile([fftx ffty]);   % o.max_fft_order (was a fixed 40)
+        if separate_pols && boolplot
              %[fftx, ffty] = get_fft_nmbrs(mode);
                 nexttile
                 surf(abs(xpol), angle(xpol), 'EdgeColor','none');
@@ -845,6 +845,14 @@ function complex_freqs_plots_from_file(filename, plotting)
 
     %% ---------------------------------------------------------------
     %  Sine-basis mode labels (dda_mode_basis, as in Track_eigenmodes)
+    function tf = show_profile(labels)
+        % true: draw the mode profile tile. Highest spatial order shown
+        % (o.max_fft_order) limits only the profile tiles; the complex-frequency
+        % map marks and labels every QNM. Unclear (NaN) labels are shown.
+        labels = abs(double(labels(:)));
+        tf = ~any(labels > maxfftyplt);
+    end
+
     function L = sine_setup()
         L = struct('ok', false);
         if ~use_sine, return; end

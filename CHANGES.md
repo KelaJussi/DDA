@@ -1,3 +1,18 @@
+# Fix: "Highest spatial order shown" limits the mode profiles, in every dimensionality (December 2026)
+
+`complex_freqs_plots_from_file`: `Input.plotting.complex.max_fft_order` (Plotting tab,
+"Highest spatial order shown") was read only by the tile function of the remaining
+dimensionalities (1Dx/1Dy/1Dz arrays); cylinders, line arrays, 2D and 3D ignored it.
+It now limits only the mode profile tiles, the same way everywhere: a QNM whose
+label (|m|, or |m_x| and |m_y|) is above it gets no profile tile. The
+complex-frequency map marks and labels every QNM. Unclear (NaN) labels are shown.
+Replaced fixed limits: 2D marked and labelled the map only below m_x + m_y = 30, 3D drew
+tiles only below max(m_x, m_y) = 40, and the other dimensionalities labelled the map
+only below m_x + m_y = 100. In 2D the label is now computed before the tiles, so it
+is also there with the quiver plot off (it was NaN with separate_pols only).
+The 3D marker size still shrinks above order 40.
+---
+
 # Update: label-free ("spectral") band diagrams (December 2026)
 
 `real_freqs_plots_from_file`, plot `eig_band`: new `Input.plotting.eig_band.method`.

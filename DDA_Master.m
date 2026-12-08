@@ -433,7 +433,7 @@ function DDA_Master(Input)
        Input.plotting.complex.im_lims          = [25 30];     % meV (-Im), used when full_range = false
        Input.plotting.complex.modes            = true;        % plot the modes at the minima of |lambda|
        Input.plotting.complex.tiles_per_figure = 20;
-       Input.plotting.complex.max_fft_order    = 1000;        % skip modes with a higher spatial order
+       Input.plotting.complex.max_fft_order    = 1000;        % profile tiles only up to this order (the map shows all QNMs)
        Input.plotting.complex.quiver           = true;        % 2D/3D modes as arrows (needs slanCM)
        Input.plotting.complex.imagesc_is_z     = true;        % 3D: colour map shows p_z
        Input.plotting.complex.separate_pols    = false;       % 2D/3D: one tile per polarization
