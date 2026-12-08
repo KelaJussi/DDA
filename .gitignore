@@ -2,6 +2,7 @@
 *.asv
 *.m~
 DDA_saved_defaults.m
+compare_qnm_modes_to_measurements.m
 # Data, figures, media (regenerated, not versioned)
 *.mat
 *.fig

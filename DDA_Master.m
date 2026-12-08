@@ -411,6 +411,18 @@ function DDA_Master(Input)
        Input.plotting.optimal.n_points     = 40;    % wavelengths where A is rebuilt (+ peaks, coef_map wls); slow for large arrays
        Input.plotting.optimal.wls          = [];    % nm, extra wavelengths; [] = the coef_map ones
        Input.plotting.eig_band.enable      = true;  % (mx,0) and (0,my) mode extinctions vs energy (eig)
+       Input.plotting.eig_band.method      = "tracked"; % "tracked": tracked eigenmodes (eig); "spectral": driven by each basis function, no tracking artefacts
+       Input.plotting.eig_band.axis        = "label"; % "label": mode number m; "k": transverse momentum k_x/k_y (spectral: plane waves)
+       Input.plotting.eig_band.k_unit      = "1/um";  % "1/um" (rad/um), "pi/p" or "2pi/p"
+       Input.plotting.eig_band.k_lims      = [];      % [from to] in k_unit, [] = [-pi/p pi/p]
+       Input.plotting.eig_band.n_k         = 241;     % plane waves per panel (spectral, axis "k")
+       Input.plotting.eig_band.light_lines = false;   % light lines and Rayleigh anomalies on the k axis
+       Input.plotting.eig_band.rayleigh_period = [];  % nm, [] = lattice period (superlattice period with half-shifts)
+       Input.plotting.eig_band.basis       = "track"; % spectral: "track" = tracking basis ("k" -> "sine"), "sine", "fourier", "auto"
+       Input.plotting.eig_band.k_step      = "track"; % spectral: "track" = Input.track.k_step; true = step-matched basis (half-shifted lattices)
+       Input.plotting.eig_band.n_points    = [];      % spectral: energies where A is rebuilt, [] = all
+       Input.plotting.eig_band.log_color   = false;   % log10 colour scale (weak bands visible)
+       Input.plotting.eig_band.clim        = [];      % [lo hi], [] = automatic
 
        % Complex-frequency plots (complex_freqs_plots_from_file); saved with the
        % results, so a file can be re-plotted with other options:

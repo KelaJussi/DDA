@@ -32,7 +32,11 @@ function figs = real_freqs_plots_from_file(file, plotting)
 %                 non-orthogonal modes does better. Rebuilds A at n_points
 %                 wavelengths (plus the coef_map ones), so it takes a while for
 %                 large arrays; see theory.pdf, "Biorthogonal modes"
-%   eig_band      extinction of the (mx,0) and (0,my) modes vs energy (eig only);
+%   eig_band      band diagram: extinction vs mode number and energy, (mx,0) and (0,my);
+%                 method "tracked": extinction of each tracked eigenmode (eig only);
+%                 "spectral": extinction when the array is driven by the basis
+%                 function of each label, kappa*Im(b' A^-1 b). No mode assignment,
+%                 so no tracking artefacts (stripes, gaps); any run with an Array.
 %                 only the direction(s) with more than one particle
 % All wavelengths in the options are in nm. Mode labels are 0-based (mx,my);
 % for line arrays and cylinders (m,0) and (0,m) both mean mode m along the line.
@@ -120,8 +124,9 @@ if opt.optimal.enable
     figs.optimal = plot_optimal_excitation(D, opt.optimal.n_points, wls);
 end
 if opt.eig_band.enable
-    if D.has_band, figs.eig_band = plot_eig_band(D);
-    else, fprintf('No tracked mode extinctions in this file; band plot skipped.\n'); end
+    if D.has_band || lower(string(opt.eig_band.method)) == "spectral"
+        figs.eig_band = plot_eig_band(D, opt.eig_band);
+    else, fprintf('No tracked mode extinctions in this file; band plot skipped (method "spectral" works without).\n'); end
 end
 
 %% Export
@@ -157,7 +162,9 @@ o.emitted      = struct('enable',false, 'types',"fraunhofer", 'wls',630, ...
 o.coefficients = struct('enable',true, 'n_modes',10);
 o.coef_map     = struct('enable',true, 'wls',[]);
 o.optimal      = struct('enable',true, 'n_points',40, 'wls',[]);
-o.eig_band     = struct('enable',true);
+o.eig_band     = struct('enable',true, 'method',"tracked", 'axis',"label", 'k_unit',"1/um", ...
+                        'k_lims',[], 'n_k',241, 'light_lines',false, 'rayleigh_period',[], 'basis',"track", ...
+                        'k_step',"track", 'n_points',[], 'log_color',false, 'clim',[]);
 end
 
 %% ========================================================================
@@ -900,10 +907,7 @@ function fig = plot_optimal_excitation(D, n_points, wls)
 % isolated mode (Re 1/lambda = 0) the ratio is (1 + sqrt(K))/2, K = Petermann
 % factor |v|^4/|v.'v|^2 of the mode; drawn dotted for comparison.
 I = D.Input;  Ar = D.Array;  Nk = D.Nk;
-Kf = 4*pi*double(Ar.k(:).');
-if D.is_cyl, cell_area = I.p(1); else, cell_area = I.p(1)*I.p(2); end
-Kf = Kf/cell_area;
-if dda_alpha_is_SI(I, Ar), Kf = Kf/(4*pi*8.8541878188e-12)./double(Ar.n(:).').^2; end
+Kf = ext_factor(D);
 
 has_vals = isfield(D.C,'values') && ~isempty(D.C.values) && ~all(isnan(D.C.values(:)));
 single_all = NaN(1, Nk);
@@ -1005,26 +1009,211 @@ xlabel('Wavelength (nm)'); ylabel('|c|^2 / \Sigma|c|^2')
 title(sprintf('Most excited modes at %.1f nm', D.lam(D.ipeak)))
 end
 
-function fig = plot_eig_band(D)
-% Extinction of the (mx,0) and (0,my) modes vs energy; only the directions
-% with more than one particle (one panel for line arrays and cylinders)
-E3 = sum(reshape(D.extsall, D.Nk, D.shape(1), D.shape(2), []), 4, 'omitnan');   % sum pol/branch
-show = [D.shape(1) > 1, D.shape(2) > 1];
+function fig = plot_eig_band(D, ob)
+% Band diagram: extinction vs label (or transverse momentum) and energy for the
+% (mx,0) and (0,my) labels; only the directions with more than one particle (one
+% panel for line arrays and cylinders).
+%   ob.method "tracked":  C.extsall, the extinction of the eigenmode tracked to
+%                         each label (unit-norm eigenvector as incident field)
+%             "spectral": S(m,E) = kappa*Im(b_m' A^-1 b_m), the extinction when the
+%                         incident field is the (unit-norm) basis function b_m of
+%                         label m (sine/Fourier, as the tracking). Every mode
+%                         contributes in proportion to its overlap with b_m, so no
+%                         mode is assigned to a label: no stripes or gaps from the
+%                         tracking, crossings show both bands. A is rebuilt at
+%                         ob.n_points energies ([] = all).
+%   ob.axis   "label": mode number m;  "k": transverse momentum k_x (k_y).
+%             spectral: b is the plane wave exp(i k_x x)/sqrt(N) (k_y = 0), so the
+%             map is S(k_x, E), the momentum-resolved extinction (what an angle-
+%             resolved measurement at sin(theta) = k_x/k0 sees);
+%             tracked: m is placed at the wavenumber of its standing wave,
+%             k_m = (m+1) pi/(L + 2d) (sine labels only).
+%   ob.k_unit "1/um" (rad/um), "pi/p" or "2pi/p" (p = period along that direction)
+%   ob.k_lims [] = [-pi/p pi/p] (spectral) or the labels' range (tracked), in k_unit
+%   ob.n_k    plane waves per panel (spectral, axis "k"), default 241
+%   ob.light_lines  dashed light lines k = +-n k0 and the Rayleigh anomalies
+%                   k = +-n k0 + j 2 pi/period of the host (axis "k")
+%   ob.rayleigh_period  nm; [] = the lattice period, or for half-shifted arrays the
+%                   superlattice period (n p + S p/2)/(S+1)
+%   ob.basis  "track" = the tracking basis ("k" -> "sine"); "sine", "fourier", "auto"
+%   ob.k_step "track" = Input.track.k_step; true: basis functions with the pi steps of
+%             half-shifted lattices (step-matched)
+%   ob.log_color  log10 colour scale;  ob.clim  [lo hi] or []
+ob = merge_deep(struct('axis',"label", 'k_unit',"1/um", 'k_lims',[], 'n_k',241, ...
+                       'light_lines',false, 'rayleigh_period',[]), ob);
+method = lower(string(ob.method));
+kax    = lower(string(ob.axis)) == "k";
+if isfield(D, 'shape'), show = [D.shape(1) > 1, D.shape(2) > 1];
+else,                   show = [numel(D.xv) > 1, numel(D.yv) > 1];
+end
+if D.is_cyl, show = [true false]; end
 if ~any(show), show(1) = true; end               % a single particle
+pos = {D.xv*1e-6, D.yv*1e-6};                    % m
+
+if method == "spectral"
+    [S, xs, ev, note] = spectral_bands(D, ob, show);
+else
+    E3 = sum(reshape(D.extsall, D.Nk, D.shape(1), D.shape(2), []), 4, 'omitnan');   % sum pol/branch
+    S = {E3(:,:,1), reshape(E3(:,1,:), D.Nk, [])};
+    xs = {D.lab_x, D.lab_y};  ev = D.eV;  note = 'tracked eigenmodes';
+    if kax                                       % standing-wave wavenumber of label m
+        for d = find(show)
+            c = pos{d};  span = max(c) - min(c);  dd = span/max(numel(c)-1, 1);
+            xs{d} = (double(xs{d}) + 1)*pi/(span + 2*dd);
+        end
+        note = [note ', k_m = (m+1)\pi/(L+2d)'];
+    end
+end
 fig = dda_figure([100 100 550*nnz(show) 450], 'Name','eigenmode bands');
 tl = tiledlayout(fig, 1, nnz(show), 'TileSpacing','compact');
-if show(1)
-    nexttile(tl)
-    imagesc(D.lab_x, D.eV, E3(:,:,1)); set(gca,'YDir','normal')
-    xlabel('Mode number m_x'); ylabel('Energy (eV)'); c = colorbar; c.Label.String = 'Extinction';
-    if D.is_cyl, title('Modes m_x'); else, title('Modes (m_x, 0)'); end
+names = ["x","y"];
+for d = find(show)
+    ax = nexttile(tl);
+    Z = S{d};
+    if logical(ob.log_color), Z = log10(max(Z, max(Z(:))*1e-6)); end
+    if kax
+        [sc, ulab] = k_scale(D, ob.k_unit, d);
+        draw_map(ax, xs{d}*sc, ev, Z, "flat");
+        xlabel(ax, sprintf('k_%s (%s)', names(d), ulab))
+        if ~isempty(ob.k_lims), xlim(ax, sort(ob.k_lims)); end
+        if logical(ob.light_lines), light_lines(ax, D, ev, d, sc, ob.rayleigh_period); end
+    else
+        draw_map(ax, xs{d}, ev, Z, "flat");
+        xlabel(ax, sprintf('Mode number m_%s', names(d)))
+    end
+    ylabel(ax, 'Energy (eV)')
+    c = colorbar(ax);  c.Label.String = 'Extinction';
+    if logical(ob.log_color), c.Label.String = 'log_{10} extinction'; end
+    if ~isempty(ob.clim), caxis(ax, ob.clim); end
+    if kax,        title(ax, sprintf('k_%s (k_%s = 0)', names(d), names(3-d)));
+    elseif D.is_cyl, title(ax, 'Modes m_x');
+    elseif d == 1, title(ax, 'Modes (m_x, 0)');
+    else,          title(ax, 'Modes (0, m_y)'); end
 end
-if show(2)
-    nexttile(tl)
-    imagesc(D.lab_y, D.eV, reshape(E3(:,1,:), D.Nk, [])); set(gca,'YDir','normal')
-    xlabel('Mode number m_y'); ylabel('Energy (eV)'); title('Modes (0, m_y)'); c = colorbar; c.Label.String = 'Extinction';
+title(tl, sprintf('Bands (%s): %s', note, run_label(D)))
 end
-title(tl, sprintf('Eigenmode bands: %s', run_label(D)))
+
+function [sc, ulab] = k_scale(D, unit, d)
+% factor from k in 1/m to the plot unit, and the unit's label
+p = D.Input.p(d);
+switch lower(string(unit))
+    case {"1/um","um^-1","rad/um"}, sc = 1e-6;       ulab = 'rad \mum^{-1}';
+    case "pi/p",                    sc = p/pi;       ulab = '\pi/p';
+    case "2pi/p",                   sc = p/(2*pi);   ulab = '2\pi/p';
+    otherwise, error('eig_band.k_unit must be "1/um", "pi/p" or "2pi/p".');
+end
+end
+
+function light_lines(ax, D, ev, d, sc, period)
+% light lines of the host, k = +-n k0, and the Rayleigh anomalies k = +-n k0 + j G,
+% G = 2 pi/period. period [] = the lattice period along d; with half-shifts
+% (Input.array_shifts_x/y = S) the array is a superlattice of S+1 segments, each
+% one segment plus a p/2 gap long: period = (n p + S p/2)/(S+1), n = particles
+% along d (exact when the segments are equal).
+[~, ks] = ismember(ev, D.eV);  ks(ks == 0) = 1;
+kh = double(D.Array.k(:).');  kh = kh(ks);     % host wavenumber n*k0 (1/m)
+p  = D.Input.p(d);
+if isempty(period)
+    nd = [numel(D.xv) numel(D.yv)];  f = ["array_shifts_x","array_shifts_y"];
+    S  = 0;  if isfield(D.Input, f(d)), S = abs(double(D.Input.(f(d)))); end
+    period = p;
+    if S > 0, period = (nd(d)*p + S*p/2)/(S + 1); end
+else
+    period = period*1e-9;                          % nm
+end
+G  = 2*pi/period;
+xl = xlim(ax)/sc;  yl = ylim(ax);
+hold(ax, 'on')
+for j = -ceil((max(abs(xl)) + max(kh))/G):ceil((max(abs(xl)) + max(kh))/G)
+    for sgn = [-1 1]
+        kk = sgn*kh + j*G;
+        if any(kk >= xl(1) & kk <= xl(2))
+            plot(ax, kk*sc, ev, '--', 'Color', [0.85 0.85 0.85], 'LineWidth', 0.7, 'HandleVisibility', 'off');
+        end
+    end
+end
+hold(ax, 'off');  xlim(ax, xl*sc);  ylim(ax, yl)
+end
+
+function [S, xs, ev, note] = spectral_bands(D, ob, show)
+% S{d}: Nk' x (labels or k values) along direction d (d = 1: x, d = 2: y)
+% xs{d}: the labels, or k in 1/m for ob.axis = "k"
+I = D.Input;  Ar = D.Array;
+kax = lower(string(ob.axis)) == "k";
+basis = string(ob.basis);
+if strlength(basis) == 0 || lower(basis) == "track"
+    basis = "auto";
+    if isfield(I,'track') && isfield(I.track,'basis'), basis = string(I.track.basis); end
+end
+if lower(basis) == "k", basis = "sine"; end
+kstep = ob.k_step;
+if isstring(kstep) || ischar(kstep)               % GUI: "track" | "true" | "false"
+    kstep = lower(string(kstep));
+    if any(kstep == ["true","1"]), kstep = true;
+    elseif any(kstep == ["false","0"]), kstep = false;
+    else, kstep = []; end
+end
+if isempty(kstep)
+    kstep = isfield(I,'track') && isfield(I.track,'k_step') && logical(I.track.k_step);
+end
+r  = double(Ar.r_i);  N = size(r,1);
+nx = numel(D.xv);  ny = numel(D.yv);
+if D.is_cyl, ny = 1; end
+flip = ones(N,1);
+if kstep
+    K = dda_mode_basis("k_setup", r(:,1:2), [nx ny]);
+    flip = K.flip;
+end
+Bd = cell(1,2);  xs = cell(1,2);
+if kax                                           % plane waves exp(i k x_d), k_other = 0
+    for d = find(show)
+        p  = I.p(d);
+        kl = [-pi pi]/p;
+        if ~isempty(ob.k_lims), [sc, ~] = k_scale(D, ob.k_unit, d); kl = sort(ob.k_lims)/sc; end
+        kg = linspace(kl(1), kl(2), ob.n_k);
+        Bd{d} = exp(1i*r(:,d)*kg)/sqrt(N) .* flip;
+        xs{d} = kg;
+    end
+    note = 'spectral, plane waves';
+else
+    M  = dda_mode_basis(r, nx, ny, basis, I);
+    cols = {sub2ind([nx ny], 1:nx, ones(1,nx)), sub2ind([nx ny], ones(1,ny), 1:ny)};
+    lab  = {M.lab_x, M.lab_y};
+    for d = find(show), Bd{d} = M.B(:, cols{d}) .* flip;  xs{d} = lab{d}; end
+    note = sprintf('spectral, %s basis', M.used);
+end
+if kstep, note = [note ', step-matched']; end
+B   = [Bd{:}];  nb = size(B,2);
+off = [0 size(Bd{1},2)];
+ks = 1:D.Nk;
+if ~isempty(ob.n_points) && ob.n_points < D.Nk, ks = unique(round(linspace(1, D.Nk, ob.n_points))); end
+ev = D.eV(ks);
+Kf = ext_factor(D);
+nc = D.ncomp;
+S  = cell(1,2);
+for d = find(show), S{d} = zeros(numel(ks), size(Bd{d},2)); end
+fprintf('Spectral band diagram: %d energies, %d incident fields x %d components ... ', ...
+        numel(ks), nb, nc);  t0 = tic;
+for j = 1:numel(ks)
+    kk = ks(j);
+    A  = double(build_A(I, Ar, kk));
+    R  = zeros(size(A,1), nb*nc);                % each field on each dipole component
+    for c = 1:nc, R(c:nc:end, (c-1)*nb+(1:nb)) = B; end
+    q  = imag(sum(conj(R).*(A\R), 1));           % Im(b' A^-1 b), one solve
+    q  = sum(reshape(q, nb, nc), 2).';            % summed over the components
+    for d = find(show), S{d}(j,:) = Kf(kk)*q(off(d) + (1:size(Bd{d},2))); end
+end
+fprintf('%.1f s\n', toc(t0));
+end
+
+function Kf = ext_factor(D)
+% dda_extinction normalisation for a unit-norm incident field:
+% ext = Kf * Im(E' A^-1 E)
+I = D.Input;  Ar = D.Array;
+Kf = 4*pi*double(Ar.k(:).');
+if D.is_cyl, cell_area = I.p(1); else, cell_area = I.p(1)*I.p(2); end
+Kf = Kf/cell_area;
+if dda_alpha_is_SI(I, Ar), Kf = Kf/(4*pi*8.8541878188e-12)./double(Ar.n(:).').^2; end
 end
 
 %% ========================================================================

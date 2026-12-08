@@ -1,3 +1,40 @@
+# Update: label-free ("spectral") band diagrams (December 2026)
+
+`real_freqs_plots_from_file`, plot `eig_band`: new `Input.plotting.eig_band.method`.
+`"tracked"` (default) is the old diagram, the extinction of the eigenmode tracked to
+each label (`C.extsall`). Its artefacts (vertical stripes, gaps, a band jumping
+between labels) come from assigning one eigenvector to one label at every
+frequency, so they change with the tracking settings (e.g. `track.overlap_weight`).
+`"spectral"` assigns nothing: for each label m it plots the extinction when the
+incident field is that label's unit-norm basis function b_m (sine, Fourier),
+S(m, E) = kappa Im(b_m^H A^-1 b_m), the dda_extinction normalisation; summed over
+the dipole components. Every mode contributes in proportion to its overlap with b_m,
+so bands are continuous, crossings show both bands, and the widths are the real
+linewidths. It is the extinction an HG-like beam shaped as b_m would see. A is
+rebuilt with the solver's builders, so it works on any saved run (no eig or
+tracking needed), at `eig_band.n_points` energies ([] = all). Further options:
+`basis` ("track" = the tracking basis, "k" uses "sine"), `k_step` ("track" =
+`Input.track.k_step`; true = step-matched basis, moves the folded Gamma point of
+half-shifted lattices back to m = 0), `log_color`, `clim`. The band panels are
+drawn with their real (uneven) energy spacing. Cost: one solve with ~(labels x
+components) right-hand sides per energy; a 1 x 120 chain at 1500 energies takes
+seconds, a 40 x 40 2D array minutes (use n_points).
+
+
+Momentum axis: `eig_band.axis = "k"` plots against the transverse momentum k_x (k_y)
+instead of the mode number. With method "spectral" the incident fields are plane
+waves exp(i k_x x)/sqrt(N) (k_y = 0) on `n_k` points (default 241), so the map is the
+momentum-resolved extinction S(k_x, E) = kappa Im(e_k^H A^-1 e_k), the band diagram an
+angle-resolved measurement sees (sin theta = k_x/k0); with "tracked" label m is placed
+at its standing-wave wavenumber (m+1) pi/(L+2d) (sine labels). Units `k_unit`: "1/um"
+(rad/um), "pi/p", "2pi/p"; range `k_lims` ([] = [-pi/p, pi/p]). `light_lines = true`
+draws the host light lines +-n k0 and the Rayleigh anomalies +-n k0 + j 2pi/period;
+the period is the lattice period, or for half-shifted arrays the superlattice
+period (n p + S p/2)/(S+1) (S = array_shifts), or `rayleigh_period` (nm). With 60
+half-shifts in a 1 x 120 chain the bands follow the 2.46p superlattice anomalies,
+not the 2 pi/p ones.
+---
+
 # Update: options for the |p| vs position panel of the dipole figures (November 2026)
 
 `real_freqs_plots_from_file`: the second panel of the dipole figures (|p| vs position
