@@ -445,6 +445,7 @@ function DDA_Master(Input)
        Input.plotting.complex.basis            = "auto";      % "auto" (Fourier along periodic directions) | "sine" | "fourier"
        Input.plotting.complex.min_confidence   = 0.25;        % sine/nodes labels below this get a '?'
        Input.plotting.complex.label_map        = false;       % map of the nearest mode's number over the complex plane
+       Input.plotting.complex.refine_poles     = false;       % parabolic resonance estimate between grid points (dots and mode titles)
        Input.plotting.complex.plot_fft         = true;        % show the spatial FFT used for labels ("fft" labels only)
        Input.plotting.complex.nufft            = false;       % non-uniform FFT for the labels ("fft" labels only)
         %% Saved defaults: DDA_saved_defaults.m overrides the values above

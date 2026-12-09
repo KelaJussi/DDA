@@ -205,6 +205,9 @@ function complex_freqs_plots_from_file(filename, plotting)
             %wls = 1240./eVs;
             max_modes = all_modes(:,TF);
             max_freqs = complex_arr(TF);
+            if o.refine_poles                  % parabolic estimate between grid points
+                max_freqs = refine_poles(TF);
+            end
             plotnmb =0;
             LB = sine_setup();
             if o.label_map && LB.ok
@@ -217,6 +220,32 @@ function complex_freqs_plots_from_file(filename, plotting)
         end
 
 
+
+    function zr = refine_poles(TFr)
+        % Resonance estimate of each local maximum of log10(1/|lambda_min|): a
+        % parabola through the maximum and its two neighbours along Re and along
+        % Im (separately), as compare_qnm_modes_to_measurements. The vertex is
+        % kept within half a grid step; maxima on the edge of the grid, or where
+        % the three points do not curve downwards, keep the grid point. Done in
+        % eV and meV, then converted to the plot coordinates.
+        rpM = log10(shaped_min_values);
+        [rpNi, rpNr] = size(rpM);
+        [rpI, rpJ] = find(TFr);
+        zr = complex(zeros(numel(rpI),1));
+        for rpq = 1:numel(rpI)
+            a1 = rpI(rpq);  b1 = rpJ(rpq);
+            rpRe = real_freqs(b1);  rpIm = imag_freqs(a1);   % eV, -Im in meV
+            if b1 > 1 && b1 < rpNr
+                rpRe = rpRe + vertex(rpM(a1,b1-1), rpM(a1,b1), rpM(a1,b1+1)) ...
+                              *(real_freqs(b1+1) - real_freqs(b1-1))/2;
+            end
+            if a1 > 1 && a1 < rpNi
+                rpIm = rpIm + vertex(rpM(a1-1,b1), rpM(a1,b1), rpM(a1+1,b1)) ...
+                              *(imag_freqs(a1+1) - imag_freqs(a1-1))/2;
+            end
+            zr(rpq) = to_plot(rpRe) + 1i*rpIm;
+        end
+    end
 
     function s = freq_label(z)
         % z in plot coordinates: real part eV or nm, imaginary part -Im in meV
@@ -1258,6 +1287,14 @@ function complex_freqs_plots_from_file(filename, plotting)
 
 end
 
+function d = vertex(a, b, c)
+% offset of the parabola vertex through (-1,a), (0,b), (1,c), in grid steps;
+% 0 when the points do not curve downwards, at most half a step
+den = a - 2*b + c;
+if ~(den < 0), d = 0; return; end
+d = max(min(0.5*(a - c)/den, 0.5), -0.5);
+end
+
 function heatmap_nm(ax, re_eV, im_meV, C)
 % Heatmap on a wavelength axis. The grid is uniform in energy, so in nm the
 % cells have uneven widths: draw each cell between the midpoints of its
@@ -1277,7 +1314,7 @@ o = struct('full_range', true, 're_lims', [1.12 1.18], 'im_lims', [25 30], 'mode
            'tiles_per_figure', 20, 'max_fft_order', 1000, 'quiver', true, 'imagesc_is_z', true, ...
            'separate_pols', false, 'surf_1D', true, 'plot_fft', true, 'nufft', false, ...
            'real_axis', "eV", 'labels', "sine", 'basis', "auto", 'min_confidence', 0.25, ...
-           'label_map', false, 'k_step', false);
+           'label_map', false, 'k_step', false, 'refine_poles', false);
 end
 
 function a = merge_fields(a, b)

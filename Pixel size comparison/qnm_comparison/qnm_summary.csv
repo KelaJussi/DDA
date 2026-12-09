@@ -1,0 +1,33 @@
+pixel_um,source,detail,n_modes,wavelengths_nm,median_neighbour_nm,median_every_second_nm
+20,measured,"Sudharsana_20x40um_618nm_three_mode_20um_slit_width_single_low_index_grating_bottom_2px_pump_3.asc",6,611.64 613.35 616.03 618.43 621.16 652.73,2.54068461720726,5.08136923441452
+20,measured,"Sudharsana_20x40um_618nm_three_mode_20um_slit_width_single_low_index_grating_bottom_2px_pump_4.asc",6,613.18 615.90 618.23 618.74 620.36 621.01,1.62211125918645,2.55586804646663
+20,measured,"Sudharsana_20x40um_618nm_three_mode_20um_slit_width_single_low_index_grating_bottom_2px_pump_5.asc",4,613.59 616.29 618.68 621.44,2.69938211414512,5.11861709193909
+25,measured,"Sudharsana_25x40um_610nm_three_mode_20um_slit_width_accumulate_low_index_grating_bottom_1px_pump_1.asc",4,607.25 609.94 612.96 615.67,2.71855823534247,5.71733776232747
+25,measured,"Sudharsana_25x40um_615nm_three_mode_20um_slit_width_accumulate_low_index_grating_bottom_1px_pump_2.asc",5,607.53 610.12 613.10 613.64 615.78,2.36426271665755,3.51843281004687
+25,measured,"Sudharsana_25x40um_615nm_three_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump.asc",3,610.19 613.19 615.85,2.8282743224832,5.65654864496639
+40,measured,"Sudharsana_40_um_624nm_three_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump_1.asc",3,622.85 624.12 625.39,1.26763647268558,2.53527294537116
+40,measured,"Sudharsana_40um_633nm_two_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump_5.asc",3,631.02 632.31 633.61,1.29753613645795,2.5950722729159
+40,measured,"Sudharsana_40um_633nm_two_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump_6.asc",3,631.46 632.76 634.06,1.30054775030413,2.60109550060827
+40,measured,"Sudharsana_40x25um_619nm_three_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump_1.asc",3,615.27 616.62 617.92,1.32937250088725,2.65874500177449
+80,measured,"Sudharsana_80_60_um_625nm_three_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump_1.asc",3,625.01 625.66 626.32,0.651427042907528,1.30285408581506
+80,measured,"Sudharsana_80um_617nm_three_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump.asc",5,609.14 610.78 616.38 617.17 618.05,0.888630406141033,1.67392933057454
+80,measured,"Sudharsana_80um_620nm_three_mode_20um_slit_width_accumulate_low_index_grating_bottom_1px_pump_3.asc",7,612.36 613.26 613.97 618.52 619.20 620.04 620.85,0.814154029920587,1.61073863386525
+80,measured,"Sudharsana_80um_620nm_three_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump_2.asc",5,612.29 613.89 619.04 619.99 620.68,0.945073313666967,1.63352613849713
+80,measured,"Sudharsana_80um_626nm_three_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump_2.asc",6,619.74 620.51 621.27 625.29 626.05 626.87,0.766783405267461,1.55407436700335
+80,measured,"Sudharsana_80um_630nm_three_mode_20um_slit_width_accumulate_low_index_grating_bottom_1px_pump_2.asc",6,624.61 625.53 626.16 629.94 630.79 631.55,0.804802862582903,1.57985198853021
+80,measured,"Sudharsana_80um_630nm_three_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump.asc",4,624.05 629.44 630.44 631.09,0.827507482756914,1.65501496551383
+120,measured,"Sudharsana_120um_632nm_three_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump_5.asc",4,632.31 632.87 633.41 633.90,0.545047541923509,1.0688698705606
+120,measured,"Sudharsana_120um_632nm_two_mode_20um_slit_width_single_low_index_grating_bottom_1px_pump_1.asc",3,632.06 632.60 633.24,0.593734622210206,1.18746924442041
+80,DDA TE,"cyl_TE 184x1 p(435,700) m[0000] r40 cyl1.33in1.4665_lay(1+h1150z40+1.33x2000+1.52) Re1.9200-2.0400(N200) Im-0.0200-0.0000(N80).mat",3,618.90 618.92 630.56,5.82806506463447,11.6561301292689
+120,DDA TE,"cyl_TE 276x1 p(435,700) m[0000] r40 cyl1.33in1.4665_lay(1+h1450z40+1.33x2000+1.52) Re1.9200-1.9800(N100) Im-0.0140-0.0000(N60).mat",1,632.97,NaN,NaN
+40,DDA TE,"cyl_TE 92x1 p(435,700) m[0000] r40 cyl1.33in1.4665_lay(1+h770z40+1.33x2000+1.52) Re1.9200-2.0850(N200) Im-0.0200-0.0000(N80).mat",6,611.91 615.45 619.29 624.03 627.82 631.30,3.79431738015649,7.9546753888431
+80,DDA TM,"cyl_TM 184x1 p(435,700) m[0000] r40 cyl1.33in1.4665_lay(1+h1150z40+1.33x2000+1.52) Re1.9200-2.0400(N200) Im-0.0200-0.0000(N80).mat",6,620.68 620.81 627.38 629.15 631.44 633.27,1.82963082617698,5.40906167349681
+120,DDA TM,"cyl_TM 276x1 p(435,700) m[0000] r40 cyl1.33in1.4665_lay(1+h1450z40+1.33x2000+1.52) Re1.9200-1.9800(N100) Im-0.0140-0.0000(N60).mat",3,630.69 631.98 633.50,1.40649006580895,2.81298013161791
+25,DDA TM,"cyl_TM 58x1 p(435,700) m[0000] r110 cyl1.33in1.4665_lay(1+h500z50+1.33x2000+1.52) Re1.9500-2.0850(N200) Im-0.0200-0.0000(N80).mat",3,604.48 615.66 620.12,7.82200364799985,15.6440072959997
+25,DDA TM,"cyl_TM 58x1 p(435,700) m[0000] r40 cyl1.33in1.4665_lay(1+h500z40+1.33x2000+1.52) Re1.9500-2.0850(N200) Im-0.0200-0.0000(N80).mat",4,603.68 609.11 616.51 622.18,5.66725117097644,12.9505757862242
+25,DDA TM,"cyl_TM 58x1 p(435,700) m[0000] r40 cyl1.33in1.4665_lay(1+h500z50+1.33x2000+1.52) Re1.9700-2.0700(N200) Im-0.0200-0.0000(N80).mat",4,603.63 609.00 616.48 622.15,5.67314082214273,12.9986131956847
+25,DDA TM,"cyl_TM 58x1 p(435,700) m[0000] r51 cyl1.33in1.4665_lay(1+h500z50+1.33x2000+1.52) Re1.9700-2.0700(N200) Im-0.0200-0.0000(N80).mat",4,603.08 608.28 616.34 621.88,5.53585176141348,13.4278521849362
+40,DDA TM,"cyl_TM 92x1 p(435,700) m[0000] r110 cyl1.33in1.4665_lay(1+h500z50+1.33x2000+1.52) Re1.9500-2.0850(N200) Im-0.0200-0.0000(N80).mat",2,605.49 614.64,9.15311370680865,NaN
+40,DDA TM,"cyl_TM 92x1 p(435,700) m[0000] r40 cyl1.33in1.4665_lay(1+h500z40+1.33x2000+1.52) Re1.9500-2.0850(N200) Im-0.0200-0.0000(N80).mat",7,603.69 606.89 610.27 615.34 618.80 622.16 625.46,3.36911388212803,6.82314395385265
+40,DDA TM,"cyl_TM 92x1 p(435,700) m[0000] r40 cyl1.33in1.4665_lay(1+h770z40+1.33x2000+1.52) Re1.9200-2.0850(N200) Im-0.0200-0.0000(N80).mat",5,614.47 617.81 621.45 626.05 629.95,3.76972302887293,8.2312291241609
+25,Tidy3D TM,"base g3600",8,597.39 601.79 606.26 611.01 616.39 621.53 626.41 631.14,4.75299999999993,9.81400000000002

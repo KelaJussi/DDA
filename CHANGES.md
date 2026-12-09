@@ -1,3 +1,17 @@
+# Update: parabolic resonance estimate in complex-frequency plots (December 2026)
+
+`complex_freqs_plots_from_file`: `Input.plotting.complex.refine_poles` (default false;
+Plotting tab, "Refine resonances"). Each local maximum of log10(1/|lambda_min|) is
+moved to the vertex of a parabola through it and its two neighbours, along Re and
+along Im separately, at most half a grid step (the estimate of
+compare_qnm_modes_to_measurements). Maxima on the edge of the grid, or where the
+three points do not curve downwards, keep the grid point. The dots, their labels in the
+complex-frequency map and the frequencies in the mode profile titles use the
+estimate (in eV or nm, whichever the real axis shows). The mode profiles and labels
+are still those of the eigenvector at the grid point.
+
+---
+
 # Fix: "Highest spatial order shown" limits the mode profiles, in every dimensionality (December 2026)
 
 `complex_freqs_plots_from_file`: `Input.plotting.complex.max_fft_order` (Plotting tab,
